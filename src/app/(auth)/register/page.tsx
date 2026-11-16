@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Building2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { GlypheMarque } from '@/components/marque'
 import { createClient } from '@/lib/supabase'
 
 export default function RegisterPage() {
@@ -61,8 +62,8 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-gradient-to-br from-fond to-surface-appuyee flex items-center justify-center p-4">
       <div className="bg-surface rounded-2xl shadow-flottante p-8 w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
-          <div className="bg-primaire p-3 rounded-[var(--rayon)] mb-4">
-            <Building2 className="h-8 w-8 text-white" />
+          <div className="bg-primaire p-2.5 rounded-[var(--rayon)] mb-4">
+            <GlypheMarque className="h-9 w-9 text-sur-primaire" />
           </div>
           <h1 className="text-2xl font-bold text-texte">Créer un compte</h1>
           <p className="text-texte-doux mt-1 text-sm">CASA CHAMS</p>

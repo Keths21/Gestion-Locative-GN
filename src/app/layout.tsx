@@ -40,6 +40,14 @@ const firaCode = Fira_Code({
 export const metadata: Metadata = {
   title: 'CASA CHAMS - Gestion Locative',
   description: 'Application de gestion locative immobilière pour la Guinée',
+  // Le manifeste porte "id": "/carte" alors qu'il démarre sur /dashboard :
+  // c'est volontaire. Sans id, le navigateur identifie l'application par son
+  // ancienne start_url (/carte). Garder cet identifiant permet aux téléphones
+  // qui l'ont déjà installée de recevoir le nouveau nom et les nouvelles
+  // icônes, au lieu de voir apparaître une seconde application.
+  //
+  // /dashboard comme point d'entrée : le proxy y renvoie chacun vers le
+  // premier module auquel il a droit, foncier ou chantiers compris.
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'CASA CHAMS', statusBarStyle: 'default' },
 }

@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Building2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { GlypheMarque } from '@/components/marque'
 import { createClient } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -42,8 +43,8 @@ export default function LoginPage() {
     <div className="flex min-h-dvh items-center justify-center bg-fond p-4">
       <div className="w-full max-w-md rounded-[var(--rayon)] border border-bordure bg-surface p-8 shadow-flottante">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-4 rounded-[var(--rayon)] bg-primaire p-3" aria-hidden>
-            <Building2 className="h-7 w-7 text-sur-primaire" />
+          <span className="mb-4 rounded-[var(--rayon)] bg-primaire p-2.5" aria-hidden>
+            <GlypheMarque className="h-8 w-8 text-sur-primaire" />
           </span>
           <h1 className="text-xl font-semibold tracking-tight text-texte">CASA CHAMS</h1>
           <p className="mt-1 text-sm text-texte-doux">Connectez-vous à votre espace</p>

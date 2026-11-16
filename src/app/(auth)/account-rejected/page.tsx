@@ -1,5 +1,6 @@
 'use client'
-import { Building2, XCircle, LogOut } from 'lucide-react'
+import { XCircle, LogOut } from 'lucide-react'
+import { GlypheMarque } from '@/components/marque'
 import { createClient } from '@/lib/supabase'
 import { viderTout } from '@/lib/offline/idb'
 import { useRouter } from 'next/navigation'
@@ -19,8 +20,8 @@ export default function AccountRejectedPage() {
     <div className="min-h-screen bg-gradient-to-br from-danger-tenue to-danger-tenue flex items-center justify-center p-4">
       <div className="bg-surface rounded-2xl shadow-flottante p-8 w-full max-w-md text-center">
         <div className="flex justify-center mb-4">
-          <div className="bg-primaire p-3 rounded-[var(--rayon)]">
-            <Building2 className="h-8 w-8 text-white" />
+          <div className="bg-primaire p-2.5 rounded-[var(--rayon)]">
+            <GlypheMarque className="h-9 w-9 text-sur-primaire" />
           </div>
         </div>
 

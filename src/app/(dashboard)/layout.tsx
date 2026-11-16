@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase'
 import { garantirCompte, viderTout } from '@/lib/offline/idb'
 import { FournisseurDroits, type EtatDroits } from '@/components/droits'
+import { BandeauInstallation, EntreeInstallation, FeuilleInstallation } from '@/components/installation'
+import { GlypheMarque } from '@/components/marque'
 import { useRouter } from 'next/navigation'
 
 // `domaine` dit de quel droit dépend l'entrée ; `proprietaire` la réserve au
@@ -116,8 +118,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Marque */}
           <div className="flex items-center justify-between border-b border-bordure p-5">
             <div className="flex items-center gap-2.5">
-              <span className="rounded-[var(--rayon)] bg-primaire p-1.5" aria-hidden>
-                <Building2 className="h-5 w-5 text-sur-primaire" />
+              <span className="rounded-[var(--rayon)] bg-primaire p-1" aria-hidden>
+                <GlypheMarque className="h-6 w-6 text-sur-primaire" />
               </span>
               <div>
                 <p className="text-sm font-semibold tracking-tight text-texte">CASA CHAMS</p>
@@ -184,6 +186,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
 
           <div className="space-y-0.5 border-t border-bordure p-3">
+            {/* Absente une fois l'application installée. */}
+            <EntreeInstallation className={lienNav(false)} onClick={() => setSidebarOpen(false)} />
             {/* Ouvert à tous, collaborateurs compris : Paramètres ne l'est pas. */}
             <Link
               href="/compte"
@@ -235,8 +239,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-primaire p-1" aria-hidden>
-              <Building2 className="h-4 w-4 text-sur-primaire" />
+            <span className="rounded-md bg-primaire p-0.5" aria-hidden>
+              <GlypheMarque className="h-5 w-5 text-sur-primaire" />
             </span>
             <span className="font-semibold tracking-tight text-texte">CASA CHAMS</span>
           </div>
@@ -264,6 +268,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </Link>
         )}
 
+        <BandeauInstallation />
+
         <main className={cn(
           'min-h-0 flex-1',
           pleinEcran ? 'overflow-hidden' : 'overflow-auto p-5 lg:p-6',
@@ -271,6 +277,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <FournisseurDroits value={droits}>{children}</FournisseurDroits>
         </main>
       </div>
+
+      <FeuilleInstallation />
     </div>
   )
 }
