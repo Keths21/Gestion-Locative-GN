@@ -45,7 +45,11 @@ function echecBase(error: { message: string; code?: string }) {
   return NextResponse.json({ error: 'Opération impossible pour le moment.' }, { status: 500 })
 }
 
-async function checkIsAdmin(request: NextRequest): Promise<boolean> {
+/**
+ * Identifiant de l'administrateur connecté, ou null. Renvoie l'identifiant
+ * plutôt qu'un booléen : la prolongation d'accès consigne qui l'a accordée.
+ */
+async function checkIsAdmin(request: NextRequest): Promise<string | null> {
   const { url, cleAnon } = configSupabaseServeur()
   const supabase = createServerClient(
     url,
@@ -59,7 +63,7 @@ async function checkIsAdmin(request: NextRequest): Promise<boolean> {
   )
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return false
+  if (!user) return null
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -67,7 +71,7 @@ async function checkIsAdmin(request: NextRequest): Promise<boolean> {
     .eq('id', user.id)
     .single()
 
-  return profile?.role === 'admin'
+  return profile?.role === 'admin' ? user.id : null
 }
 
 // Adresse publique de l'environnement, pour les liens des courriels.
@@ -205,13 +209,95 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const { data, error } = await admin
-    .from('profiles')
-    .select('*')
-    .order('created_at', { ascending: false })
+  const [profils, proprietaires, abonnements] = await Promise.all([
+    admin.from('profiles').select('*').order('created_at', { ascending: false }),
+    admin.from('membres').select('user_id, organisation_id').eq('role', 'proprietaire').order('cree_le'),
+    admin.from('abonnements').select('organisation_id, acces_jusqu_au, a_deja_paye'),
+  ])
+
+  const erreur = profils.error ?? proprietaires.error ?? abonnements.error
+  if (erreur) return echecBase(erreur)
+
+  // L'accès appartient à l'agence : on le rattache à son propriétaire. Un
+  // collaborateur n'en a pas en propre, il dépend de l'agence qui l'invite.
+  // Même règle que etat_abonnement() : la première agence possédée compte.
+  const agenceDe = new Map<string, string>()
+  for (const m of proprietaires.data ?? []) {
+    if (!agenceDe.has(m.user_id)) agenceDe.set(m.user_id, m.organisation_id)
+  }
+  const abonnementDe = new Map((abonnements.data ?? []).map((a) => [a.organisation_id, a]))
+  const maintenant = Date.now()
+
+  const users = (profils.data ?? []).map((p) => {
+    const organisation = agenceDe.get(p.id)
+    const abonnement = organisation ? abonnementDe.get(organisation) : undefined
+    return {
+      ...p,
+      acces: organisation
+        ? {
+            organisation_id: organisation,
+            jusqu_au: abonnement?.acces_jusqu_au ?? null,
+            actif: abonnement ? Date.parse(abonnement.acces_jusqu_au) > maintenant : false,
+            a_deja_paye: abonnement?.a_deja_paye ?? false,
+          }
+        : null,
+    }
+  })
+
+  return NextResponse.json({ users })
+}
+
+// Durées proposées par l'interface. Liste fermée : la valeur part telle quelle
+// vers Postgres comme intervalle, rien d'autre ne doit pouvoir passer.
+const DUREES = ['7 days', '1 month', '3 months', '1 year'] as const
+
+/**
+ * Prolonge l'accès d'une agence : soit d'une durée, comptée à partir de
+ * l'échéance actuelle si elle n'est pas passée, soit jusqu'à une date précise.
+ * Voir accorder_acces() dans supabase/migrations/20261210100000.
+ */
+export async function POST(request: NextRequest) {
+  const adminId = await checkIsAdmin(request)
+  if (!adminId) {
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
+  }
+
+  const body = await request.json().catch(() => null)
+  const organisationId: unknown = body?.organisationId
+  const duree: unknown = body?.duree
+  const jusquAu: unknown = body?.jusquAu
+  const motif: unknown = body?.motif
+
+  const dureeValide = typeof duree === 'string' && (DUREES as readonly string[]).includes(duree)
+  const dateValide = typeof jusquAu === 'string' && !Number.isNaN(Date.parse(jusquAu))
+
+  if (typeof organisationId !== 'string' || dureeValide === dateValide) {
+    return NextResponse.json({ error: 'Données invalides' }, { status: 400 })
+  }
+  if (dateValide && Date.parse(jusquAu as string) <= Date.now()) {
+    return NextResponse.json({ error: 'La date doit être dans le futur.' }, { status: 400 })
+  }
+
+  let admin
+  try {
+    admin = createAdminClient()
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : 'Configuration manquante' },
+      { status: 503 }
+    )
+  }
+
+  const { data, error } = await admin.rpc('accorder_acces', {
+    p_organisation: organisationId,
+    p_admin: adminId,
+    p_duree: dureeValide ? duree : null,
+    p_jusqu_au: dateValide ? jusquAu : null,
+    p_motif: typeof motif === 'string' ? motif.slice(0, 500) : null,
+  })
 
   if (error) return echecBase(error)
-  return NextResponse.json({ users: data })
+  return NextResponse.json({ jusqu_au: data })
 }
 
 export async function PATCH(request: NextRequest) {
