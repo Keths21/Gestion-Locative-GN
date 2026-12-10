@@ -92,6 +92,14 @@ export default function LoginPage() {
               placeholder="••••••••"
               required
             />
+            <div className="-mb-2 flex justify-end">
+              <Link
+                href="/mot-de-passe-oublie"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-primaire hover:underline"
+              >
+                Mot de passe oublié ?
+              </Link>
+            </div>
           </div>
 
           <button

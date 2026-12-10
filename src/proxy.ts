@@ -43,6 +43,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request })
   }
 
+  // La demande de lien « mot de passe oublié » vient, par définition, de
+  // quelqu'un qui ne peut pas se connecter. Ses défenses — réponse identique
+  // que l'adresse existe ou non, délai par adresse, plafond horaire — sont
+  // dans la route elle-même.
+  if (request.nextUrl.pathname === '/api/auth/mot-de-passe-oublie') {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const { url: urlSupabase, cleAnon } = configSupabaseServeur()
@@ -70,7 +78,13 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  const isPublicRoute = pathname.startsWith('/login') || pathname.startsWith('/register')
+  const isPublicRoute =
+    pathname.startsWith('/login') || pathname.startsWith('/register') ||
+    pathname.startsWith('/mot-de-passe-oublie')
+  // Ouverte avec ou sans session : on y arrive déconnecté depuis le courriel,
+  // et on y est connecté dès que le jeton est vérifié — juste avant de choisir
+  // le mot de passe. Une redirection à ce moment-là couperait le formulaire.
+  const isRecoveryRoute = pathname.startsWith('/reinitialiser-mot-de-passe')
   const isPendingRoute = pathname.startsWith('/pending-approval')
   const isRejectedRoute = pathname.startsWith('/account-rejected')
   const isAdminRoute = pathname.startsWith('/admin')
@@ -92,13 +106,15 @@ export async function proxy(request: NextRequest) {
     if (isApiRoute) {
       return NextResponse.json({ erreur: 'Non authentifié' }, { status: 401 })
     }
-    if (!isPublicRoute && !isPendingRoute && !isRejectedRoute) {
+    if (!isPublicRoute && !isRecoveryRoute && !isPendingRoute && !isRejectedRoute) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       return NextResponse.redirect(url)
     }
     return supabaseResponse
   }
+
+  if (isRecoveryRoute) return supabaseResponse
 
   // Un seul aller-retour pour le rôle, le statut du compte ET l'abonnement.
   // Le proxy s'exécutant à chaque requête, une lecture de plus serait une
